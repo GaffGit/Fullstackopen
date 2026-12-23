@@ -46,21 +46,24 @@ app.post('/api/persons', (request, response) => {
 
   const person = request.body
   
-  const isName = persons.find(p => p.name === person.name)
 
   if (!person.name || !person.number) {
     return response.status(400).json({ 
       error: 'content missing' 
     })
   }
-  if(isName) {
-    return response.status(400).json({ error: 'name is already in database' })
-  }
 
-  person.id = String(Math.floor(Math.random() * (Math.floor(10000) - Math.ceil(1)) + Math.ceil(1)))
-  persons = persons.concat(person)
-  response.json(person)
+  const persondb = new Person({
+    name: person.name,
+    number: person.number
+  })
+
+  persondb.save().then(result => {
+  console.log('added ' + person.name + ' number ' + person.number + ' to phonebook')
+  response.json(result)
+  })
 })
+
 const PORT = process.env.PORT
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`)
