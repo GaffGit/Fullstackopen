@@ -6,6 +6,8 @@ const app = express()
 
 const FILE = path.join(__dirname, 'persons.json')
 
+app.use(express.static('dist'))
+
 app.use(express.json())
 
 morgan.token('body', request => JSON.stringify(request.body))
