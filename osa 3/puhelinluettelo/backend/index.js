@@ -30,6 +30,10 @@ app.get('/info', (request, response, next) => {
 
 app.get('/api/persons/:id', (request, response, next) => {
   Person.findById(request.params.id).then(person => {
+      if (!person) {
+    return response.status(404).end()
+    }
+
     response.json(person)
   })
     .catch(error => next(error))
