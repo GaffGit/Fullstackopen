@@ -90,9 +90,12 @@ const App = () => {
           }, 5000)
         })
         .catch(error => {
+          if(error.response.status === 404) {
           setErrorMessage(
-          ` 'information of ${person.name}' has already been removed from server`
-        )
+          ` 'information of ${person.name}' has already been removed from server`) 
+        } else {
+          setErrorMessage(error.response.data.error)
+        }
                 setTimeout(() => {
           setErrorMessage(null)
         }, 5000)
@@ -111,17 +114,23 @@ const App = () => {
       id: persons.length + 1
     }
 
-      setAddMessage(` ${newName} was added to the phonebook`)
 
-       setTimeout(() => {
-          setAddMessage(null)
-        }, 5000)
 
       personService.create(personObject).then(response => {
       console.log('received', response.data)
+      setAddMessage(` ${newName} was added to the phonebook`)
+             setTimeout(() => {
+          setAddMessage(null)
+        }, 5000)
       setPersons(persons.concat(response.data))
       setNewName('')
       setNewNumber('')
+    }).catch(error => {
+      setErrorMessage(error.response.data.error)
+setTimeout(() => {
+          setErrorMessage(null)
+        }, 5000)
+      console.log(error.response.data.error)
     })
   }
 
