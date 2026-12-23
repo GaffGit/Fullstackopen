@@ -1,10 +1,8 @@
 const express = require('express')
 const morgan = require('morgan')
-const fs = require('fs')
-const path = require('path')
 const app = express()
-
-const FILE = path.join(__dirname, 'persons.json')
+require('dotenv').config()
+const Person = require('./models/person')
 
 app.use(express.static('dist'))
 
@@ -14,14 +12,10 @@ morgan.token('body', request => JSON.stringify(request.body))
 
 app.use(morgan(':method :url :status :res[content-length] - :response-time ms :body'))
 
-let persons = JSON.parse(fs.readFileSync(FILE, 'utf8'))
-
-const save = () => {
-  fs.writeFileSync(FILE, JSON.stringify(persons, null, 2))
-}
-
 app.get('/api/persons', (request, response) => {
-  response.json(persons)
+  Person.find({}).then(persons => {
+    response.json(persons)
+  })
 })
 
 app.get('/info', (request, response) => {
@@ -30,15 +24,10 @@ app.get('/info', (request, response) => {
 })
 
 app.get('/api/persons/:id', (request, response) => {
-  const id = request.params.id
-  const person = persons.find(person => person.id === id)
+  Person.findById(request.params.id).then(person => {
+    response.json(person)
+  })
 
-  if(!person) {
-    return response.status(400).json({ 
-      error: 'content missing' 
-    })
-  }
-  response.json(person)
 })
 
 app.delete('/api/persons/:id', (request, response) => {
@@ -47,7 +36,6 @@ app.delete('/api/persons/:id', (request, response) => {
 
   if (person) {
     persons = persons.filter(p => p.id !== id)
-    save()
     response.json(person)
   } else {
     response.status(404).end()
@@ -71,11 +59,9 @@ app.post('/api/persons', (request, response) => {
 
   person.id = String(Math.floor(Math.random() * (Math.floor(10000) - Math.ceil(1)) + Math.ceil(1)))
   persons = persons.concat(person)
-  save()
   response.json(person)
 })
-
-const PORT = process.env.PORT || 3001
+const PORT = process.env.PORT
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`)
 })
