@@ -27,12 +27,97 @@ test('all blogs are returned', async () => {
   assert.strictEqual(response.body.length, 6)
 })
 
-test('a specific note is within the returned notes', async () => {
+test('a specific blog is within the returned blogs', async () => {
   const response = await api.get('/api/blogs')
 
   const title = response.body.map(e => e.title)
   assert.strictEqual(title.includes('First class tests'), true)
 })
+
+test('blogs have id and not _id', async () => {
+  const response = await api.get('/api/blogs')
+
+  const blog = response.body[0]
+  assert.ok(blog.id)
+  assert.strictEqual(blog._id, undefined)
+})
+
+test('a valid blog can be added ', async () => {
+  const newBlog = {
+      title: 'testing async/wait',
+      author: 'Edsger W. Dijkstra',
+      url: 'http://www.u.arizona.edu/~rubinson/copyright_violations/Go_To_Considered_Harmful.html',
+      likes: 5,
+  }
+
+  await api
+    .post('/api/blogs')
+    .send(newBlog)
+    .expect(201)
+    .expect('Content-Type', /application\/json/)
+
+  const response = await api.get('/api/blogs')
+
+  const titles = response.body.map(r => r.title)
+
+  assert.strictEqual(response.body.length, helper.initialBlogs.length + 1)
+
+  assert(titles.includes('testing async/wait'))
+})
+
+test('likes defaults to 0 if missing'), async () => {
+    const newBlog = {
+    title: 'no likes',
+    author: 'djikstra',
+    url: 'http://www.u.arizona.edu/~rubinson/copyright_violations/no_likes.html'
+    }
+
+     await api
+    .post('/api/blogs')
+    .send(newBlog)
+    .expect(201)
+    .expect('Content-Type', /application\/json/)
+
+    const response = await api.get('/api/blogs')
+
+    assert.strictEqual(response.body.likes, 0)
+}
+
+test('blogs without title are not added'), async () => {
+    const newBlog = {
+    author: 'djikstra',
+    url: 'http://www.u.arizona.edu/~rubinson/copyright_violations/no_likes.html',
+    likes: 1
+    }
+
+    await api
+    .post('/api/blogs')
+    .send(newBlog)
+    .expect(201)
+    .expect('Content-Type', /application\/json/)
+
+    const response = await api.get('/api/blogs')
+
+    assert.strictEqual(response.body.length, helper.initialBlogs.length)
+}
+
+test('blogs without url are not added'), async () => {
+    const newBlog = {
+    title: 'no likes',
+    author: 'djikstra',
+    likes: 1
+    }
+
+    await api
+    .post('/api/blogs')
+    .send(newBlog)
+    .expect(201)
+    .expect('Content-Type', /application\/json/)
+
+    const response = await api.get('/api/blogs')
+
+    assert.strictEqual(response.body.length, helper.initialBlogs.length)
+}
 
 after(async () => {
   await mongoose.connection.close()
